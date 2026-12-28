@@ -2738,8 +2738,12 @@ func codeAssistModelMissing(p provider.Provider, status int, body []byte) bool {
 // list may still name it: OpenCode Zen's 410 {"type":"error","error":
 // {"type":"ModelDeprecated","message":"Model exo-free has been
 // deprecated."}} (MOMO on Discord), OpenAI's "The model … has been
-// deprecated".
-var retiredWords = lazyre.New(`(?i)"ModelDeprecated"|model_deprecated|model.{0,80}(has been|was|is now|is) (deprecated|retired|discontinued|decommissioned|sunset)`)
+// deprecated", Inferdex's 410 "inferdex/muse-glimmer-1.5:free has been
+// retired. Use … instead. (HTTP 410, model_retired)" (#11716), where the
+// model id itself, not the word "model", is the subject. A subject with
+// no slash in it ("max_tokens is deprecated") is a parameter, not a
+// model, and doesn't count.
+var retiredWords = lazyre.New(`(?i)"ModelDeprecated"|"ModelRetired"|model_deprecated|model_retired|model.{0,80}(has been|was|is now|is) (deprecated|retired|discontinued|decommissioned|sunset)|[\w.-]+/[\w.:-]+ (has been|was|is now|is) (deprecated|retired|discontinued|decommissioned|sunset)`)
 
 // modelRetired says the vendor turned the request away because the model
 // is retired there: it leaves that provider's place in the lists
@@ -2772,7 +2776,7 @@ func modelRetired(status int, body []byte) bool {
 }
 
 // retiredCode is a vendor's code for it, said of the model asked for.
-var retiredCode = lazyre.New(`(?i)"ModelDeprecated"|model_deprecated`)
+var retiredCode = lazyre.New(`(?i)"ModelDeprecated"|"ModelRetired"|model_deprecated|model_retired`)
 
 // retiredItself is modelRetired for a speech model, which has no other to
 // rest beside it: the refusal is of model by name, or by a code that is

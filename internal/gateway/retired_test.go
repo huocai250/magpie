@@ -154,6 +154,19 @@ func TestRetiredWords(t *testing.T) {
 		{400, `{"error":{"message":"OpenCode Go: Model hy4-flash-free isn't included in OpenCode Go. See the models it includes at ... — OpenCode Go doesn't serve hy4-flash-free: pick a model the OpenCode Go provider lists"}}`, true},
 		{429, goHy4NotIncluded, false},
 		{400, `{"error":{"message":"tools aren't included in this request"}}`, false},
+		// Inferdex's 410, the model id itself the subject (#11716)
+		{410, `{"error":{"message":"inferdex/muse-glimmer-1.5:free has been retired. Use inferdex/deepseek-v4.1-flash-1214-eco instead. (HTTP 410, model_retired)"}}`, true},
+		// the same words with no vendor code in them
+		{410, `{"error":{"message":"inferdex/muse-glimmer-1.5:free has been retired. Use inferdex/deepseek-v4.1-flash-1214-eco instead."}}`, true},
+		{404, `{"error":{"code":"model_retired","message":"gone"}}`, true},
+		{400, `{"error":{"type":"ModelRetired","message":"gone"}}`, true},
+		// a replacement suggested is not itself retired, and a parameter
+		// deprecated is not a model retired
+		{400, `{"error":{"message":"max_tokens is deprecated, use max_completion_tokens"}}`, false},
+		{400, `{"error":{"message":"use inferdex/deepseek-v4.1-flash-1214-eco instead"}}`, false},
+		// quota and policy refusals keep their safeguards (#11716)
+		{410, `{"error":{"code":"model_retired","message":"quota exceeded for inferdex/muse-glimmer-1.5:free has been retired"}}`, false},
+		{400, `{"error":{"code":"content_filter","message":"inferdex/muse-glimmer-1.5:free has been retired"}}`, false},
 	} {
 		if got := modelRetired(c.status, []byte(c.body)); got != c.want {
 			t.Errorf("modelRetired(%d, %s) = %v", c.status, c.body, got)
